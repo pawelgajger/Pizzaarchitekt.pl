@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <title>Pizza Architect Pro | Kalkulator Ciasta</title>
+    <style>
+        /* Definicja kursora pizzy z precyzyjnym punktem styku (0 0) */
+        :root {
+            --pizza-cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' style='font-size:24px'><text y='24'>🍕</text></svg>") 0 0, auto;
+        }
+
+        html,
+        body {
+            cursor: var(--pizza-cursor);
+            min-height: 100vh;
+        }
+
+        /* Przywrócenie standardowych kursorów dla elementów wymagających precyzji */
+        input[type="range"],
+        input[type="number"],
+        button,
+        select,
+        .cursor-pointer {
+            cursor: pointer !important;
+        }
+
+        body {
+            background-image: url('https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        .glass-panel {
+            background: rgba(0, 0, 0, 0.82);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        input[type="range"] {
+            accent-color: #f97316;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1em;
+            padding-right: 2.5rem;
+        }
+
+        select option {
+            background-color: #1f2937;
+            color: white;
+            padding: 10px;
+        }
+
+        select:focus {
+            outline: 2px solid #f97316;
+            background-color: #111827;
+        }
+    </style>
+</head>
+
+<body class="py-6 md:py-12 px-4 flex justify-center items-start text-gray-100 font-sans">
+
+    <div
+        class="max-w-5xl w-full glass-panel rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row border-orange-500/20">
+
+        <div class="p-8 md:w-3/5 border-b md:border-b-0 md:border-r border-gray-700/50">
+            <div class="flex items-center justify-between mb-8">
+                <h1 class="text-3xl font-black text-orange-500 uppercase tracking-tighter italic">
+                    <i class="fa-solid fa-compass-drafting mr-2"></i>Pizza Architect
+                </h1>
+                <span
+                    class="text-[10px] bg-orange-600 text-white px-2 py-1 rounded uppercase font-bold tracking-widest">v2.1
+                    Stable</span>
+            </div>
+
+            <div class="space-y-6">
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-[10px] uppercase font-black text-gray-500 tracking-widest">Architektura
+                            Stylu</label>
+                        <button onclick="przywrocDefaulty()"
+                            class="btn-secondary text-[9px] uppercase font-bold px-2 py-1 rounded border border-white/10 text-gray-400 hover:text-white">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Resetuj do Optymalnych
+                        </button>
+                    </div>
+                    <select id="typCiasta" onchange="zaladujPresetCiasta()"
+                        class="w-full p-3 bg-gray-800/50 rounded-xl border border-gray-600 focus:border-orange-500 outline-none transition-all text-sm">
+                        <option value="neapolitana">Klasyczna Neapolitana (Lekka & Puszysta)</option>
+                        <option value="rzymska">Pizza Romana (Chrupiąca, Wysoka Hydracja)</option>
+                        <option value="new_york">New York Style (Elastyczna & Cienka)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-[10px] uppercase font-black text-gray-500 block mb-1 tracking-widest">Liczba
+                            Porcji</label>
+                        <input type="number" id="ilosc" value="4" oninput="aktualizuj()"
+                            class="w-full p-3 bg-gray-800/50 rounded-xl border border-gray-600 focus:border-orange-500 outline-none text-center font-bold">
+                    </div>
+                    <div>
+                        <label class="text-[10px] uppercase font-black text-gray-500 block mb-1 tracking-widest">Waga
+                            Kulki (g)</label>
+                        <input type="number" id="waga" value="250" oninput="aktualizuj()"
+                            class="w-full p-3 bg-gray-800/50 rounded-xl border border-gray-600 focus:border-orange-500 outline-none text-center font-bold">
+                    </div>
+                </div>
+
+                <div class="space-y-5 p-4 bg-white/5 rounded-2xl border border-white/5">
+                    <div>
+                        <div class="flex justify-between text-xs mb-2">
+                            <span class="text-gray-400 uppercase font-bold">Hydracja (Woda)</span>
+                            <span id="hydracjaVal" class="text-orange-500 font-black text-base">65%</span>
+                        </div>
+                        <input type="range" id="hydracja" min="50" max="90" value="65" oninput="aktualizuj()"
+                            class="w-full h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-8">
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-2 font-bold uppercase">
+                                <span class="text-gray-400">Sól</span>
+                                <span id="solVal" class="text-blue-400">3%</span>
+                            </div>
+                            <input type="range" id="solPerc" min="1" max="5" step="0.1" value="3" oninput="aktualizuj()"
+                                class="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-2 font-bold uppercase">
+                                <span class="text-gray-400">Oliwa</span>
+                                <span id="oliwaVal" class="text-green-400">0%</span>
+                            </div>
+                            <input type="range" id="oliwaPerc" min="0" max="10" step="1" value="0"
+                                oninput="aktualizuj()"
+                                class="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4">
+                    <div>
+                        <label
+                            class="text-[10px] uppercase font-black text-gray-500 block mb-1 tracking-widest text-center">Temp
+                            (°C)</label>
+                        <input type="number" id="temp" value="21" oninput="aktualizuj()"
+                            class="w-full p-3 bg-gray-800/50 rounded-xl border border-gray-600 outline-none text-center font-bold">
+                    </div>
+                    <div>
+                        <label
+                            class="text-[10px] uppercase font-black text-gray-500 block mb-1 tracking-widest text-center">Czas
+                            (h)</label>
+                        <input type="number" id="czas" value="24" oninput="aktualizuj()"
+                            class="w-full p-3 bg-gray-800/50 rounded-xl border border-gray-600 outline-none text-center font-bold">
+                    </div>
+                    <div>
+                        <label
+                            class="text-[10px] uppercase font-black text-gray-500 block mb-1 tracking-widest text-center">Drożdże</label>
+                        <select id="typDrozdz" onchange="aktualizuj()"
+                            class="w-full p-3 bg-gray-800/50 rounded-xl border border-gray-600 focus:border-orange-500 outline-none text-xs font-bold text-orange-400">
+                            <option value="swieze">ŚWIEŻE</option>
+                            <option value="suszone">SUCHE</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-8 md:w-2/5 bg-black/40 flex flex-col">
+            <div id="expertPanel" class="mb-6 p-4 rounded-2xl bg-orange-500/10 border border-orange-500/30">
+                <h4 class="text-orange-400 font-black text-[10px] uppercase mb-1 tracking-widest">
+                    <i class="fa-solid fa-lightbulb mr-1"></i> Porada Architekta
+                </h4>
+                <p id="expertAdvice" class="text-xs text-gray-300 leading-relaxed"></p>
+            </div>
+
+            <div class="space-y-3 mb-8">
+                <div class="flex justify-between items-center bg-white/5 p-4 rounded-2xl border border-white/5">
+                    <span class="text-sm font-bold"><i
+                            class="fa-solid fa-wheat-awn mr-3 text-orange-400"></i>Mąka</span>
+                    <span id="resMaka" class="text-xl font-mono font-black text-white">0g</span>
+                </div>
+                <div class="flex justify-between items-center bg-white/5 p-4 rounded-2xl border border-white/5">
+                    <span class="text-sm font-bold"><i class="fa-solid fa-droplet mr-3 text-blue-400"></i>Woda</span>
+                    <span id="resWoda" class="text-xl font-mono font-black text-white">0g</span>
+                </div>
+                <div
+                    class="flex justify-between items-center bg-white/5 p-4 rounded-2xl border border-white/5 text-gray-400">
+                    <span class="text-sm font-bold"><i class="fa-solid fa-mortar-pestle mr-3"></i>Sól</span>
+                    <span id="resSol" class="text-xl font-mono font-black text-white">0g</span>
+                </div>
+                <div
+                    class="flex justify-between items-center bg-orange-500/10 p-4 rounded-2xl border border-orange-500/20">
+                    <span class="text-sm font-bold text-orange-400"><i
+                            class="fa-solid fa-flask-vial mr-3 text-orange-400"></i>Drożdże</span>
+                    <span id="resDrozdze" class="text-xl font-mono font-black text-orange-400">0g</span>
+                </div>
+                <div id="oliwaRow"
+                    class="flex justify-between items-center bg-green-500/10 p-4 rounded-2xl border border-green-500/20 hidden">
+                    <span class="text-sm font-bold text-green-400"><i
+                            class="fa-solid fa-seedling mr-3 text-green-400"></i>Oliwa</span>
+                    <span id="resOliwa" class="text-xl font-mono font-black text-green-400">0g</span>
+                </div>
+            </div>
+
+            <div class="relative h-40 flex items-center justify-center mb-6">
+                <canvas id="myChart"></canvas>
+            </div>
+
+            <button onclick="eksportuj()"
+                class="w-full py-4 bg-gradient-to-r from-orange-600 to-orange-500 hover:from-orange-500 hover:to-orange-400 rounded-2xl font-black text-xs uppercase tracking-widest shadow-xl flex justify-center items-center active:scale-95 transition-all">
+                <i class="fa-solid fa-copy mr-2"></i> Kopiuj Przepis
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let myChart;
+
+        function saveToLocal() {
+            const data = {
+                n: document.getElementById('ilosc').value,
+                w: document.getElementById('waga').value,
+                h: document.getElementById('hydracja').value,
+                s: document.getElementById('solPerc').value,
+                o: document.getElementById('oliwaPerc').value,
+                t: document.getElementById('temp').value,
+                c: document.getElementById('czas').value,
+                preset: document.getElementById('typCiasta').value
+            };
+            localStorage.setItem('pizzaArchitectData', JSON.stringify(data));
+        }
+
+        function loadFromLocal() {
+            const data = JSON.parse(localStorage.getItem('pizzaArchitectData'));
+            if (data) {
+                document.getElementById('ilosc').value = data.n;
+                document.getElementById('waga').value = data.w;
+                document.getElementById('hydracja').value = data.h;
+                document.getElementById('solPerc').value = data.s;
+                document.getElementById('oliwaPerc').value = data.o;
+                document.getElementById('temp').value = data.t;
+                document.getElementById('czas').value = data.c;
+                document.getElementById('typCiasta').value = data.preset;
+            }
+        }
+
+        function przywrocDefaulty() {
+            document.getElementById('ilosc').value = 4;
+            document.getElementById('waga').value = 250;
+            document.getElementById('temp').value = 21;
+            zaladujPresetCiasta();
+        }
+
+        function generujPorady(h, c) {
+            const adviceText = document.getElementById('expertAdvice');
+            let tips = [];
+            if (h >= 75) tips.push("Wysoka hydracja: Użyj mąki min. 12.5g białka i techniki 'Stretch & Fold'.");
+            else if (h <= 62) tips.push("Niska hydracja: Idealna dla początkujących. Ciasto będzie zwarte i łatwe w pracy.");
+            if (c > 24) tips.push("Długa fermentacja: Po 2h wyrastania włóż ciasto do lodówki (4°C).");
+            else tips.push("Krótki czas: Pilnuj temperatury wody, by drożdże szybciej wystartowały.");
+            adviceText.innerHTML = tips.join("<br><br>");
+        }
+
+        function narysujWykres(maka, woda, reszta) {
+            const ctx = document.getElementById('myChart').getContext('2d');
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Mąka', 'Woda', 'Reszta'],
+                    datasets: [{
+                        data: [maka, woda, reszta],
+                        backgroundColor: ['#f97316', '#3b82f6', '#374151'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { cutout: '75%', maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function zaladujPresetCiasta() {
+            const typ = document.getElementById('typCiasta').value;
+            if (typ === 'neapolitana') setValues(60, 3.0, 0, 24);
+            else if (typ === 'rzymska') setValues(75, 2.5, 3, 48);
+            else if (typ === 'new_york') setValues(60, 2.0, 2, 24);
+            aktualizuj();
+        }
+
+        function setValues(h, s, o, c) {
+            document.getElementById('hydracja').value = h;
+            document.getElementById('solPerc').value = s;
+            document.getElementById('oliwaPerc').value = o;
+            document.getElementById('czas').value = c;
+        }
+
+        function aktualizuj() {
+            const n = parseFloat(document.getElementById('ilosc').value) || 0;
+            const w = parseFloat(document.getElementById('waga').value) || 0;
+            const h = parseFloat(document.getElementById('hydracja').value);
+            const sPerc = parseFloat(document.getElementById('solPerc').value);
+            const oPerc = parseFloat(document.getElementById('oliwaPerc').value);
+            const temp = parseFloat(document.getElementById('temp').value);
+            const czas = parseFloat(document.getElementById('czas').value);
+            const typD = document.getElementById('typDrozdz').value;
+
+            document.getElementById('hydracjaVal').innerText = h + '%';
+            document.getElementById('solVal').innerText = sPerc + '%';
+            document.getElementById('oliwaVal').innerText = oPerc + '%';
+
+            const sumaProcentow = 100 + h + sPerc + oPerc;
+            const masaMaki = ((n * w) / sumaProcentow) * 100;
+            const masaWody = (masaMaki * h) / 100;
+            const masaSoli = (masaMaki * sPerc) / 100;
+            const masaOliwy = (masaMaki * oPerc) / 100;
+
+            let drozdze = (masaMaki * 12) / (czas * Math.pow(temp, 1.5));
+            if (typD === 'suszone') drozdze /= 3;
+
+            document.getElementById('resMaka').innerText = Math.round(masaMaki) + 'g';
+            document.getElementById('resWoda').innerText = Math.round(masaWody) + 'g';
+            document.getElementById('resSol').innerText = masaSoli.toFixed(1) + 'g';
+            document.getElementById('resDrozdze').innerText = drozdze.toFixed(2) + 'g';
+            document.getElementById('resOliwa').innerText = masaOliwy.toFixed(1) + 'g';
+
+            document.getElementById('oliwaRow').classList.toggle('hidden', oPerc === 0);
+
+            narysujWykres(masaMaki, masaWody, masaSoli + drozdze + masaOliwy);
+            generujPorady(h, czas);
+            saveToLocal();
+        }
+
+        function eksportuj() {
+            const t = `🍕 PIZZA ARCHITECT - TWÓJ PRZEPIS 🍕\n\n` +
+                `● Mąka: ${document.getElementById('resMaka').innerText}\n` +
+                `● Woda: ${document.getElementById('resWoda').innerText}\n` +
+                `● Sól: ${document.getElementById('resSol').innerText}\n` +
+                `● Drożdże: ${document.getElementById('resDrozdze').innerText}\n` +
+                (parseFloat(document.getElementById('oliwaPerc').value) > 0 ? `● Oliwa: ${document.getElementById('resOliwa').innerText}\n` : "") +
+                `\nZaprojektowano w Pizza Architect Pro.`;
+            navigator.clipboard.writeText(t);
+            alert("Przepis skopiowany!");
+        }
+
+        window.onload = () => { loadFromLocal(); aktualizuj(); };
+    </script>
+</body>
+
+</html>
